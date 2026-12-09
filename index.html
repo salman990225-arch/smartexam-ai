@@ -111,6 +111,14 @@ navigator.clipboard.writeText(p).then(()=>alert('Prompt copied!'));
 }else{alert('Prompt select করে copy করো।');}
 }
 </script>
-</body>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js")
+      .then(() => console.log("SmartExam AI PWA Ready"))
+      .catch(error => console.log("PWA Error:", error));
+  });
+}
+</script></body>
   </html>
   
