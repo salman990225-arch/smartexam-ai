@@ -1,0 +1,116 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>SmartExam AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:#f5f7ff;font-family:Arial,sans-serif;padding:20px}
+main{max-width:550px;margin:auto}
+h1{color:#8b9cff;text-align:center;margin-top:25px}
+.sub{text-align:center;color:#aab4ca}
+.card{background:#1c293d;padding:20px;border-radius:17px;margin-top:22px}
+label{display:block;margin:15px 0 7px}
+input,select{width:100%;padding:13px;border-radius:9px;border:1px solid #43516b;background:#111c2e;color:white;font-size:16px}
+button{width:100%;padding:14px;border:0;border-radius:10px;background:#687cff;color:white;font-size:16px;font-weight:bold;margin-top:14px}
+button.secondary{background:#30435f}
+#result{white-space:pre-wrap;line-height:1.6;color:#dce5ff}
+footer{text-align:center;color:#8290a8;font-size:12px;margin:25px}
+</style>
+</head>
+<body>
+<main>
+<h1>📚 SmartExam AI</h1>
+<p class="sub">Smart Exam Question Predictor</p>
+
+<div class="card">
+<h3>তোমার পরীক্ষার তথ্য</h3>
+
+<label>Class</label>
+<select id="cls">
+<option>Class 6</option><option>Class 7</option>
+<option selected>Class 8</option><option>Class 9</option>
+<option>Class 10</option>
+</select>
+
+<label>Subject</label>
+<input id="subject" placeholder="যেমন: Science">
+
+<label>Chapter / Topic</label>
+<input id="chapter" placeholder="যেমন: Chapter 3">
+
+<label>Exam type</label>
+<select id="exam">
+<option>Annual Exam</option>
+<option>Half Yearly</option>
+<option>Class Test</option>
+<option>Junior Scholarship</option>
+</select>
+
+<button onclick="searchGoogle()">🔎 Google Search</button>
+<button class="secondary" onclick="askGPT()">🤖 Analyze with ChatGPT</button>
+</div>
+
+<div class="card">
+<h3>📊 Analysis Prompt</h3>
+<div id="result">তোমার তথ্য দিয়ে Analysis Prompt তৈরি হবে।</div>
+<button class="secondary" onclick="copyPrompt()">Copy Prompt</button>
+</div>
+
+<footer>
+SmartExam AI • Free Version<br>
+Predictions are not guaranteed exam questions.
+</footer>
+</main>
+
+<script>
+function getPrompt(){
+const c=document.getElementById('cls').value;
+const s=document.getElementById('subject').value.trim();
+const ch=document.getElementById('chapter').value.trim();
+const e=document.getElementById('exam').value;
+if(!s||!ch){alert('Subject ও Chapter লিখো।');return null;}
+return `Act as a careful exam preparation analyst.
+Class: ${c}
+Subject: ${s}
+Chapter: ${ch}
+Exam: ${e}
+
+Research relevant textbook syllabus, reliable educational sources and available previous question papers using web search.
+Identify the most important possible exam questions.
+Organize them into:
+1. Very Important
+2. Important
+3. Additional
+
+For each question explain why it matters and provide a source when available.
+Give accurate answers only when supported by reliable information.
+Clearly label verified facts, reasonable predictions and uncertainty.
+Never invent previous questions, sources, statistics or probabilities.
+Do not claim any question is guaranteed to appear.
+If evidence is insufficient, say so.
+Answer in simple Bangla.`;
+}
+function searchGoogle(){
+const p=getPrompt();if(!p)return;
+document.getElementById('result').textContent=p;
+window.open('https://www.google.com/search?q='+encodeURIComponent(p),'_blank');
+}
+function askGPT(){
+const p=getPrompt();if(!p)return;
+document.getElementById('result').textContent=p;
+window.open('https://chatgpt.com/?q='+encodeURIComponent(p),'_blank');
+}
+function copyPrompt(){
+const p=getPrompt();if(!p)return;
+if(navigator.clipboard){
+navigator.clipboard.writeText(p).then(()=>alert('Prompt copied!'));
+}else{alert('Prompt select করে copy করো।');}
+}
+</script>
+</body>
+  </html>
+  
