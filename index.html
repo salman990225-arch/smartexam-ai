@@ -1,124 +1,160 @@
 
 <!DOCTYPE html>
-<html lang="bn">
-<head><link rel="manifest" href="./manifest.json">
+<html lang="en">
+<head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101827">
-<title>SmartExam AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Secret Prank</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101827;color:#f5f7ff;font-family:Arial,sans-serif;padding:20px}
-main{max-width:550px;margin:auto}
-h1{color:#8b9cff;text-align:center;margin-top:25px}
-.sub{text-align:center;color:#aab4ca}
-.card{background:#1c293d;padding:20px;border-radius:17px;margin-top:22px}
-label{display:block;margin:15px 0 7px}
-input,select{width:100%;padding:13px;border-radius:9px;border:1px solid #43516b;background:#111c2e;color:white;font-size:16px}
-button{width:100%;padding:14px;border:0;border-radius:10px;background:#687cff;color:white;font-size:16px;font-weight:bold;margin-top:14px}
-button.secondary{background:#30435f}
-#result{white-space:pre-wrap;line-height:1.6;color:#dce5ff}
-footer{text-align:center;color:#8290a8;font-size:12px;margin:25px}
+body{
+  margin:0;min-height:100vh;display:grid;place-items:center;
+  background:linear-gradient(135deg,#17152e,#39215c);
+  color:white;font-family:Arial,sans-serif;padding:20px
+}
+.card{
+  width:100%;max-width:390px;background:#ffffff12;
+  border:1px solid #ffffff30;border-radius:22px;
+  padding:28px;text-align:center;box-shadow:0 15px 50px #0005
+}
+h1{font-size:27px}
+input{
+  width:100%;padding:14px;margin:10px 0;border:0;
+  border-radius:10px;font-size:16px
+}
+button{
+  width:100%;padding:14px;border:0;border-radius:10px;
+  background:#a78bfa;color:#17152e;font-weight:bold;
+  font-size:16px;margin-top:10px
+}
+small{color:#ddd;line-height:1.5}
+.hidden{display:none}
+#result{font-size:29px;color:#ffb4df;font-weight:bold}
 </style>
 </head>
 <body>
-<main>
-<h1>📚 SmartExam AI</h1>
-<p class="sub">Smart Exam Question Predictor</p>
-
 <div class="card">
-<h3>তোমার পরীক্ষার তথ্য</h3>
+  <section id="namePage">
+    <h1>Welcome 👋</h1>
+    <p>Enter your name to continue</p>
+    <input id="visitorName" maxlength="60" placeholder="Your name">
+    <small>Your name and submission time will be visible to the site admin.</small>
+    <button id="createBtn">Create</button>
+    <p id="nameMessage"></p>
+  </section>
 
-<label>Class</label>
-<select id="cls">
-<option>Class 6</option><option>Class 7</option>
-<option selected>Class 8</option><option>Class 9</option>
-<option>Class 10</option>
-</select>
+  <section id="colourPage" class="hidden">
+    <h1>One more question 🎨</h1>
+    <p>What is your favourite colour?</p>
+    <input id="colour" maxlength="30" placeholder="Favourite colour">
+    <button id="submitBtn">Submit</button>
+  </section>
 
-<label>Subject</label>
-<input id="subject" placeholder="যেমন: Science">
+  <section id="resultPage" class="hidden">
+    <p id="result">YOU'RE A GAYSBian</p>
+  </section>
 
-<label>Chapter / Topic</label>
-<input id="chapter" placeholder="যেমন: Chapter 3">
-
-<label>Exam type</label>
-<select id="exam">
-<option>Annual Exam</option>
-<option>Half Yearly</option>
-<option>Class Test</option>
-<option>Junior Scholarship</option>
-</select>
-
-<button onclick="searchGoogle()">🔎 Google Search</button>
-<button class="secondary" onclick="askGPT()">🤖 Analyze with ChatGPT</button>
+  <hr style="border-color:#ffffff30;margin-top:28px">
+  <section id="adminPage">
+    <h3>Admin Login</h3>
+    <input id="adminEmail" type="email" placeholder="Admin email">
+    <input id="adminPassword" type="password" placeholder="Admin password">
+    <button id="loginBtn">Login</button>
+    <p id="adminMessage"></p>
+    <div id="visitorList"></div>
+  </section>
 </div>
 
-<div class="card">
-<h3>📊 Analysis Prompt</h3>
-<div id="result">তোমার তথ্য দিয়ে Analysis Prompt তৈরি হবে।</div>
-<button class="secondary" onclick="copyPrompt()">Copy Prompt</button>
-</div>
+<script type="module">
+import { initializeApp } from
+"https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+import {
+  getAuth, signInAnonymously, signInWithEmailAndPassword
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+import {
+  getDatabase, ref, push, set, get
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
-<footer>
-SmartExam AI • Free Version<br>
-Predictions are not guaranteed exam questions.
-</footer>
-</main>
+const firebaseConfig = {
+  apiKey: "AIzaSyCLZ0JZNfT78vsK2wY0RA-_dlLS59FU2nM",
+  authDomain: "pikachu-b71e9.firebaseapp.com",
+  databaseURL: "https://pikachu-b71e9-default-rtdb.firebaseio.com",
+  projectId: "pikachu-b71e9",
+  storageBucket: "pikachu-b71e9.firebasestorage.app",
+  messagingSenderId: "892716131699",
+  appId: "1:892716131699:web:4f74888e95f57dca265106"
+};
 
-<script>
-function getPrompt(){
-const c=document.getElementById('cls').value;
-const s=document.getElementById('subject').value.trim();
-const ch=document.getElementById('chapter').value.trim();
-const e=document.getElementById('exam').value;
-if(!s||!ch){alert('Subject ও Chapter লিখো।');return null;}
-return `Act as a careful exam preparation analyst.
-Class: ${c}
-Subject: ${s}
-Chapter: ${ch}
-Exam: ${e}
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
 
-Research relevant textbook syllabus, reliable educational sources and available previous question papers using web search.
-Identify the most important possible exam questions.
-Organize them into:
-1. Very Important
-2. Important
-3. Additional
+const $ = id => document.getElementById(id);
+let recordSaved = false;
 
-For each question explain why it matters and provide a source when available.
-Give accurate answers only when supported by reliable information.
-Clearly label verified facts, reasonable predictions and uncertainty.
-Never invent previous questions, sources, statistics or probabilities.
-Do not claim any question is guaranteed to appear.
-If evidence is insufficient, say so.
-Answer in simple Bangla.`;
-}
-function searchGoogle(){
-const p=getPrompt();if(!p)return;
-document.getElementById('result').textContent=p;
-window.open('https://www.google.com/search?q='+encodeURIComponent(p),'_blank');
-}
-function askGPT(){
-const p=getPrompt();if(!p)return;
-document.getElementById('result').textContent=p;
-window.open('https://chatgpt.com/?q='+encodeURIComponent(p),'_blank');
-}
-function copyPrompt(){
-const p=getPrompt();if(!p)return;
-if(navigator.clipboard){
-navigator.clipboard.writeText(p).then(()=>alert('Prompt copied!'));
-}else{alert('Prompt select করে copy করো।');}
-}
+$("createBtn").onclick = async () => {
+  const name = $("visitorName").value.trim();
+  if (!name) return $("nameMessage").textContent = "Enter your name first.";
+
+  $("createBtn").disabled = true;
+  $("nameMessage").textContent = "Saving...";
+
+  try {
+    const user = await signInAnonymously(auth);
+    const record = push(ref(db, "players"));
+    await set(record, {
+      name,
+      createdAt: Date.now(),
+      ownerUid: user.user.uid
+    });
+    recordSaved = true;
+    $("namePage").classList.add("hidden");
+    $("colourPage").classList.remove("hidden");
+  } catch (e) {
+    $("nameMessage").textContent = "Could not save. Please try again.";
+    $("createBtn").disabled = false;
+    console.error(e);
+  }
+};
+
+$("submitBtn").onclick = () => {
+  if (!$("colour").value.trim()) return;
+  $("colourPage").classList.add("hidden");
+  $("resultPage").classList.remove("hidden");
+};
+
+$("loginBtn").onclick = async () => {
+  $("adminMessage").textContent = "Signing in...";
+  try {
+    const credential = await signInWithEmailAndPassword(
+      auth, $("adminEmail").value.trim(), $("adminPassword").value
+    );
+    const uid = credential.user.uid;
+    if (uid !== "bxpNC460m8btj8vsAjUsOmwprbE2") {
+      await auth.signOut();
+      throw new Error("Not an authorized admin account.");
+    }
+
+    const snapshot = await get(ref(db, "players"));
+    const list = $("visitorList");
+    list.replaceChildren();
+
+    if (!snapshot.exists()) {
+      list.textContent = "No visitors yet.";
+    } else {
+      Object.values(snapshot.val()).forEach(person => {
+        const item = document.createElement("p");
+        item.textContent =
+          person.name + " — " + new Date(person.createdAt).toLocaleString();
+        list.appendChild(item);
+      });
+    }
+    $("adminMessage").textContent = "Admin login successful.";
+  } catch (e) {
+    $("adminMessage").textContent = "Login failed. Check your details.";
+    console.error(e);
+  }
+};
 </script>
-<script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js")
-      .then(() => console.log("SmartExam AI PWA Ready"))
-      .catch(error => console.log("PWA Error:", error));
-  });
-}
-</script></body>
-  </html>
-  
+</body>
+</html>
