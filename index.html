@@ -1,160 +1,26 @@
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Secret Prank</title>
-<style>
-*{box-sizing:border-box}
-body{
-  margin:0;min-height:100vh;display:grid;place-items:center;
-  background:linear-gradient(135deg,#17152e,#39215c);
-  color:white;font-family:Arial,sans-serif;padding:20px
-}
-.card{
-  width:100%;max-width:390px;background:#ffffff12;
-  border:1px solid #ffffff30;border-radius:22px;
-  padding:28px;text-align:center;box-shadow:0 15px 50px #0005
-}
-h1{font-size:27px}
-input{
-  width:100%;padding:14px;margin:10px 0;border:0;
-  border-radius:10px;font-size:16px
-}
-button{
-  width:100%;padding:14px;border:0;border-radius:10px;
-  background:#a78bfa;color:#17152e;font-weight:bold;
-  font-size:16px;margin-top:10px
-}
-small{color:#ddd;line-height:1.5}
-.hidden{display:none}
-#result{font-size:29px;color:#ffb4df;font-weight:bold}
-</style>
-</head>
-<body>
-<div class="card">
-  <section id="namePage">
-    <h1>Welcome 👋</h1>
-    <p>Enter your name to continue</p>
-    <input id="visitorName" maxlength="60" placeholder="Your name">
-    <small>Your name and submission time will be visible to the site admin.</small>
-    <button id="createBtn">Create</button>
-    <p id="nameMessage"></p>
-  </section>
-
-  <section id="colourPage" class="hidden">
-    <h1>One more question 🎨</h1>
-    <p>What is your favourite colour?</p>
-    <input id="colour" maxlength="30" placeholder="Favourite colour">
-    <button id="submitBtn">Submit</button>
-  </section>
-
-  <section id="resultPage" class="hidden">
-    <p id="result">YOU'RE A GAYSBian</p>
-  </section>
-
-  <hr style="border-color:#ffffff30;margin-top:28px">
-  <section id="adminPage">
-    <h3>Admin Login</h3>
-    <input id="adminEmail" type="email" placeholder="Admin email">
-    <input id="adminPassword" type="password" placeholder="Admin password">
-    <button id="loginBtn">Login</button>
-    <p id="adminMessage"></p>
-    <div id="visitorList"></div>
-  </section>
-</div>
-
-<script type="module">
-import { initializeApp } from
-"https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-import {
-  getAuth, signInAnonymously, signInWithEmailAndPassword
-} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
-import {
-  getDatabase, ref, push, set, get
-} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyCLZ0JZNfT78vsK2wY0RA-_dlLS59FU2nM",
-  authDomain: "pikachu-b71e9.firebaseapp.com",
-  databaseURL: "https://pikachu-b71e9-default-rtdb.firebaseio.com",
-  projectId: "pikachu-b71e9",
-  storageBucket: "pikachu-b71e9.firebasestorage.app",
-  messagingSenderId: "892716131699",
-  appId: "1:892716131699:web:4f74888e95f57dca265106"
-};
-
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getDatabase(app);
-
-const $ = id => document.getElementById(id);
-let recordSaved = false;
-
-$("createBtn").onclick = async () => {
-  const name = $("visitorName").value.trim();
-  if (!name) return $("nameMessage").textContent = "Enter your name first.";
-
-  $("createBtn").disabled = true;
-  $("nameMessage").textContent = "Saving...";
-
-  try {
-    const user = await signInAnonymously(auth);
-    const record = push(ref(db, "players"));
-    await set(record, {
-      name,
-      createdAt: Date.now(),
-      ownerUid: user.user.uid
-    });
-    recordSaved = true;
-    $("namePage").classList.add("hidden");
-    $("colourPage").classList.remove("hidden");
-  } catch (e) {
-    $("nameMessage").textContent = "Could not save. Please try again.";
-    $("createBtn").disabled = false;
-    console.error(e);
-  }
-};
-
-$("submitBtn").onclick = () => {
-  if (!$("colour").value.trim()) return;
-  $("colourPage").classList.add("hidden");
-  $("resultPage").classList.remove("hidden");
-};
-
-$("loginBtn").onclick = async () => {
-  $("adminMessage").textContent = "Signing in...";
-  try {
-    const credential = await signInWithEmailAndPassword(
-      auth, $("adminEmail").value.trim(), $("adminPassword").value
-    );
-    const uid = credential.user.uid;
-    if (uid !== "bxpNC460m8btj8vsAjUsOmwprbE2") {
-      await auth.signOut();
-      throw new Error("Not an authorized admin account.");
+{
+  "rules": {
+    "players": {
+      ".read": "auth != null && auth.uid == 'bxpNC460m8btj8vsAjUsOmwprbE2'",
+      "$record": {
+        ".write": "auth != null && !data.exists() && newData.child('ownerUid').val() == auth.uid",
+        ".validate": "newData.hasChildren(['name', 'createdAt', 'ownerUid', 'guessedGroup', 'possibleGroups'])",
+        "name": {
+          ".validate": "newData.isString() && newData.val().length <= 60"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "ownerUid": {
+          ".validate": "newData.isString()"
+        },
+        "guessedGroup": {
+          ".validate": "newData.isString()"
+        },
+        "possibleGroups": {
+          ".validate": "newData.isString()"
+        }
+      }
     }
-
-    const snapshot = await get(ref(db, "players"));
-    const list = $("visitorList");
-    list.replaceChildren();
-
-    if (!snapshot.exists()) {
-      list.textContent = "No visitors yet.";
-    } else {
-      Object.values(snapshot.val()).forEach(person => {
-        const item = document.createElement("p");
-        item.textContent =
-          person.name + " — " + new Date(person.createdAt).toLocaleString();
-        list.appendChild(item);
-      });
-    }
-    $("adminMessage").textContent = "Admin login successful.";
-  } catch (e) {
-    $("adminMessage").textContent = "Login failed. Check your details.";
-    console.error(e);
   }
-};
-</script>
-</body>
-</html>
+}
