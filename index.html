@@ -3,17 +3,17 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Blood Group Guess Challenge</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;padding:20px;background:#101323;color:white;font-family:Arial}
-.container{max-width:520px;margin:25px auto;background:#1c2340;padding:24px;border-radius:18px}
+body{margin:0;padding:18px;background:#101323;color:white;font-family:Arial,sans-serif}
+.container{max-width:520px;margin:20px auto;background:#1c2340;padding:22px;border-radius:18px}
 h1{text-align:center;color:#ff6685}
 p{color:#cbd0e8;line-height:1.5}
-input,select{width:100%;padding:13px;margin:9px 0 17px;border:0;border-radius:9px;background:#303958;color:white;font-size:16px}
+input,select{width:100%;padding:13px;margin:9px 0 16px;border:0;border-radius:9px;background:#303958;color:white;font-size:16px}
 label{font-weight:bold}
-button{width:100%;padding:14px;border:0;border-radius:9px;background:#ff5278;color:white;font-weight:bold;font-size:16px}
+button{width:100%;padding:14px;border:0;border-radius:9px;background:#ff5278;color:white;font-weight:bold;font-size:16px;cursor:pointer}
 .question{padding:12px 0;border-bottom:1px solid #39415e}
 .result{font-size:32px;text-align:center;color:#ff7795;font-weight:bold;margin:20px}
 .small{font-size:12px;color:#aeb7d5}
@@ -26,7 +26,7 @@ button{width:100%;padding:14px;border:0;border-radius:9px;background:#ff5278;col
 <div class="container">
 <h1>🩸 Blood Group Guess</h1>
 <p>Answer 10 questions and get your blood group guess!</p>
-<p class="small">Your name and guessed result will be visible to the admin. Quiz answers will not be saved. This is a fun game, not a medical test.</p>
+<p class="small">Your name and guessed result will be visible to the admin. Answers are not saved. This is a fun game, not a medical test.</p>
 
 <section id="start">
 <label>Your name</label>
@@ -44,7 +44,7 @@ button{width:100%;padding:14px;border:0;border-radius:9px;background:#ff5278;col
 <h2 style="text-align:center">Your guessed blood group</h2>
 <div class="result" id="guess"></div>
 <p id="possible"></p>
-<p class="small">This is only a playful possibility-based guess. Only a blood test can confirm your actual blood group.</p>
+<p class="small">This is only a playful guess. Only a blood test can confirm your actual blood group.</p>
 <button onclick="location.reload()">Play Again</button>
 </section>
 
@@ -65,14 +65,14 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-
 import {getDatabase,ref,push,set,get} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 import {getAuth,signInAnonymously,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 
-const firebaseConfig = {
- apiKey: "AIzaSyCLZ0JZNfT78vsK2wY0RA-_dlLS59FU2nM",
- authDomain: "pikachu-b71e9.firebaseapp.com",
- databaseURL: "https://pikachu-b71e9-default-rtdb.firebaseio.com",
- projectId: "pikachu-b71e9",
- storageBucket: "pikachu-b71e9.firebasestorage.app",
- messagingSenderId: "892716131699",
- appId: "1:892716131699:web:4f74888e95f57dca265106"
+const firebaseConfig={
+ apiKey:"AIzaSyCLZ0JZNfT78vsK2wY0RA-_dlLS59FU2n",
+ authDomain:"pikachu-b71e9.firebaseapp.com",
+ databaseURL:"https://pikachu-b71e9-default-rtdb.firebaseio.com",
+ projectId:"pikachu-b71e9",
+ storageBucket:"pikachu-b71e9.firebasestorage.app",
+ messagingSenderId:"892716131699",
+ appId:"1:892716131699:web:4f74888e95f57dca265106"
 };
 
 const ADMIN_UID="bxpNC460m8btj8vsAjUsOmwprbE2";
