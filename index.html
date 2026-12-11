@@ -3,30 +3,34 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Blood Group Guess Challenge</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;padding:18px;background:#101323;color:white;font-family:Arial,sans-serif}
+body{margin:0;padding:18px;background:#101323;color:white;font-family:Arial}
 .container{max-width:520px;margin:20px auto;background:#1c2340;padding:22px;border-radius:18px}
 h1{text-align:center;color:#ff6685}
 p{color:#cbd0e8;line-height:1.5}
 input,select{width:100%;padding:13px;margin:9px 0 16px;border:0;border-radius:9px;background:#303958;color:white;font-size:16px}
 label{font-weight:bold}
 button{width:100%;padding:14px;border:0;border-radius:9px;background:#ff5278;color:white;font-weight:bold;font-size:16px;cursor:pointer}
+button:disabled{opacity:.5}
 .question{padding:12px 0;border-bottom:1px solid #39415e}
-.result{font-size:32px;text-align:center;color:#ff7795;font-weight:bold;margin:20px}
+.result{font-size:36px;text-align:center;color:#ff7795;font-weight:bold;margin:20px}
 .small{font-size:12px;color:#aeb7d5}
 .hidden{display:none}
 .admin{margin-top:35px;padding-top:20px;border-top:1px solid #4a5270}
-.entry{background:#303958;padding:13px;border-radius:10px;margin:10px 0;overflow-wrap:anywhere}
+.entry{background:#303958;padding:14px;border-radius:10px;margin:10px 0;overflow-wrap:anywhere}
+.error{color:#ff8b9f}
+.success{color:#8fffb2}
 </style>
 </head>
 <body>
 <div class="container">
+
 <h1>🩸 Blood Group Guess</h1>
-<p>Answer 10 questions and get your blood group guess!</p>
-<p class="small">Your name and guessed result will be visible to the admin. Answers are not saved. This is a fun game, not a medical test.</p>
+<p>Answer the questions and get a playful blood group guess!</p>
+<p class="small">Your name and guessed result will be visible to the admin. Your answers will not be saved. This is not a medical test.</p>
 
 <section id="start">
 <label>Your name</label>
@@ -35,219 +39,326 @@ button{width:100%;padding:14px;border:0;border-radius:9px;background:#ff5278;col
 </section>
 
 <section id="quiz" class="hidden">
-<h2>Answer these 10 questions</h2>
+<h2>Answer 10 Questions</h2>
 <div id="questions"></div>
 <button id="submitBtn">Submit & Guess</button>
 </section>
 
 <section id="resultScreen" class="hidden">
-<h2 style="text-align:center">Your guessed blood group</h2>
+<h2 style="text-align:center">Your Guessed Blood Group</h2>
 <div class="result" id="guess"></div>
 <p id="possible"></p>
-<p class="small">This is only a playful guess. Only a blood test can confirm your actual blood group.</p>
+<p class="small">This is a playful estimate, not a confirmed blood group. Only a blood test can determine your actual blood group.</p>
 <button onclick="location.reload()">Play Again</button>
 </section>
 
-<div id="status" class="small"></div>
+<p id="status"></p>
 
 <section class="admin">
 <h2>🔐 Admin Login</h2>
 <input id="adminEmail" type="email" placeholder="Admin email">
 <input id="adminPassword" type="password" placeholder="Admin password">
 <button id="loginBtn">Login as Admin</button>
-<p id="adminStatus" class="small"></p>
+<p id="adminStatus"></p>
+<button id="refreshBtn" class="hidden">Refresh Results</button>
 <div id="adminResults"></div>
 </section>
+
 </div>
 
 <script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-import {getDatabase,ref,push,set,get} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
-import {getAuth,signInAnonymously,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+import {initializeApp}
+from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+
+import {
+getDatabase,ref,push,set,get
+}
+from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
+
+import {
+getAuth,signInAnonymously,signInWithEmailAndPassword,signOut
+}
+from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 
 const firebaseConfig={
- apiKey:"AIzaSyCLZ0JZNfT78vsK2wY0RA-_dlLS59FU2n",
- authDomain:"pikachu-b71e9.firebaseapp.com",
- databaseURL:"https://pikachu-b71e9-default-rtdb.firebaseio.com",
- projectId:"pikachu-b71e9",
- storageBucket:"pikachu-b71e9.firebasestorage.app",
- messagingSenderId:"892716131699",
- appId:"1:892716131699:web:4f74888e95f57dca265106"
+apiKey:"AIzaSyCLZ0JZNfT78vsK2wY0RA-_dlLS59FU2n",
+authDomain:"pikachu-b71e9.firebaseapp.com",
+databaseURL:"https://pikachu-b71e9-default-rtdb.firebaseio.com",
+projectId:"pikachu-b71e9",
+storageBucket:"pikachu-b71e9.firebasestorage.app",
+messagingSenderId:"892716131699",
+appId:"1:892716131699:web:4f74888e95f57dca265106"
 };
 
 const ADMIN_UID="bxpNC460m8btj8vsAjUsOmwprbE2";
+
 const app=initializeApp(firebaseConfig);
 const db=getDatabase(app);
 const auth=getAuth(app);
 
 const questions=[
- {q:"1. Mother's blood group?",blood:true},
- {q:"2. Father's blood group?",blood:true},
- {q:"3. Brother/sister's blood group (if known)?",blood:true},
- {q:"4. Which do you prefer?",options:["Morning","Night","Both"]},
- {q:"5. Choose a weather:",options:["Rainy","Sunny","Cloudy"]},
- {q:"6. Choose a colour:",options:["Red","Blue","Black","Green"]},
- {q:"7. Choose a place:",options:["Mountains","Beach","City","Village"]},
- {q:"8. Choose a snack:",options:["Chips","Chocolate","Fruit","Other"]},
- {q:"9. Choose an animal:",options:["Cat","Dog","Bird","Other"]},
- {q:"10. Choose a superpower:",options:["Flying","Invisibility","Time travel","Super strength"]}
+{q:"1. Mother's blood group?",blood:true},
+{q:"2. Father's blood group?",blood:true},
+{q:"3. Brother/sister's blood group (if known)?",blood:true},
+{q:"4. Which do you prefer?",options:["Morning","Night","Both"]},
+{q:"5. Choose a weather:",options:["Rainy","Sunny","Cloudy"]},
+{q:"6. Choose a colour:",options:["Red","Blue","Black","Green"]},
+{q:"7. Choose a place:",options:["Mountains","Beach","City","Village"]},
+{q:"8. Choose a snack:",options:["Chips","Chocolate","Fruit","Other"]},
+{q:"9. Choose an animal:",options:["Cat","Dog","Bird","Other"]},
+{q:"10. Choose a superpower:",options:["Flying","Invisibility","Time travel","Super strength"]}
 ];
 
 const bloodOptions=["Unknown","A+","A-","B+","B-","AB+","AB-","O+","O-"];
-const questionsDiv=document.getElementById("questions");
 
 questions.forEach((q,i)=>{
- const wrap=document.createElement("div");
- wrap.className="question";
- const label=document.createElement("label");
- label.textContent=q.q;
- const select=document.createElement("select");
- select.id="answer"+i;
- const opts=q.blood?bloodOptions:q.options;
- opts.forEach((v,index)=>{
-  const option=document.createElement("option");
-  option.value=q.blood?v:String(index);
-  option.textContent=v;
-  select.appendChild(option);
- });
- wrap.append(label,select);
- questionsDiv.appendChild(wrap);
+const wrap=document.createElement("div");
+wrap.className="question";
+
+const label=document.createElement("label");
+label.textContent=q.q;
+
+const select=document.createElement("select");
+select.id="answer"+i;
+
+(q.blood?bloodOptions:q.options).forEach((v,index)=>{
+const option=document.createElement("option");
+option.value=q.blood?v:String(index);
+option.textContent=v;
+select.appendChild(option);
+});
+
+wrap.append(label,select);
+document.getElementById("questions").appendChild(wrap);
 });
 
 document.getElementById("startBtn").onclick=()=>{
- const name=document.getElementById("playerName").value.trim();
- if(!name){alert("Enter your name!");return;}
- document.getElementById("start").classList.add("hidden");
- document.getElementById("quiz").classList.remove("hidden");
+const name=document.getElementById("playerName").value.trim();
+if(!name){alert("Enter your name!");return;}
+
+document.getElementById("start").classList.add("hidden");
+document.getElementById("quiz").classList.remove("hidden");
 };
 
 const genotypes={
- A:[["A","A"],["A","O"]],
- B:[["B","B"],["B","O"]],
- AB:[["A","B"]],
- O:[["O","O"]]
+A:[["A","A"],["A","O"]],
+B:[["B","B"],["B","O"]],
+AB:[["A","B"]],
+O:[["O","O"]]
 };
-const allGenotypes=[["A","A"],["A","O"],["B","B"],["B","O"],["A","B"],["O","O"]];
+
+const allGenotypes=[
+["A","A"],["A","O"],["B","B"],
+["B","O"],["A","B"],["O","O"]
+];
 
 function possibleABO(mother,father,sibling){
- const g1=mother==="Unknown"?allGenotypes:genotypes[mother.replace(/[+-]/g,"")];
- const g2=father==="Unknown"?allGenotypes:genotypes[father.replace(/[+-]/g,"")];
- const sib=sibling==="Unknown"?null:sibling.replace(/[+-]/g,"");
- const results=new Set();
+const g1=mother==="Unknown"?allGenotypes:genotypes[mother.replace(/[+-]/g,"")];
+const g2=father==="Unknown"?allGenotypes:genotypes[father.replace(/[+-]/g,"")];
 
- for(const a of g1)for(const b of g2){
-  const children=new Set();
-  for(const x of a)for(const y of b){
-   const pair=[x,y].sort().join("");
-   children.add(pair==="AB"?"AB":pair.includes("A")?"A":pair.includes("B")?"B":"O");
-  }
-  if(sib&&!children.has(sib))continue;
-  children.forEach(x=>results.add(x));
- }
- return [...results];
+const sib=sibling==="Unknown"?null:sibling.replace(/[+-]/g,"");
+const results=new Set();
+
+for(const a of g1){
+for(const b of g2){
+const children=new Set();
+
+for(const x of a){
+for(const y of b){
+const pair=[x,y].sort().join("");
+children.add(pair==="AB"?"AB":pair.includes("A")?"A":pair.includes("B")?"B":"O");
+}
+}
+
+if(sib&&!children.has(sib))continue;
+children.forEach(x=>results.add(x));
+}
+}
+return [...results];
 }
 
 function rhGenotypes(group){
- if(group==="Unknown")return ["DD","Dd","dd"];
- return group.endsWith("-")?["dd"]:["DD","Dd"];
+if(group==="Unknown")return ["DD","Dd","dd"];
+return group.endsWith("-")?["dd"]:["DD","Dd"];
 }
 
 function possibleRh(mother,father,sibling){
- const a=rhGenotypes(mother),b=rhGenotypes(father);
- const sib=sibling==="Unknown"?null:(sibling.endsWith("-")?"-":"+");
- const results=new Set();
- for(const x of a)for(const y of b){
-  const children=[];
-  for(const p of x)for(const q of y){
-   children.push(p==="d"&&q==="d"?"-":"+");
-  }
-  if(sib&&!children.includes(sib))continue;
-  children.forEach(v=>results.add(v));
- }
- return [...results];
+const a=rhGenotypes(mother);
+const b=rhGenotypes(father);
+const sib=sibling==="Unknown"?null:(sibling.endsWith("-")?"-":"+");
+const results=new Set();
+
+for(const x of a){
+for(const y of b){
+const children=[];
+for(const p of x){
+for(const q of y){
+children.push(p==="d"&&q==="d"?"-":"+");
+}
+}
+if(sib&&!children.includes(sib))continue;
+children.forEach(v=>results.add(v));
+}
+}
+return [...results];
 }
 
 function makeGuess(answers){
- const abo=possibleABO(answers[0],answers[1],answers[2]);
- const rh=possibleRh(answers[0],answers[1],answers[2]);
- let candidates=[];
- abo.forEach(a=>rh.forEach(r=>candidates.push(a+r)));
- if(!candidates.length)candidates=["A+","B+","O+","AB+","A-","B-","O-","AB-"];
- const tieBreak=answers.slice(3).reduce((sum,x)=>sum+Number(x),0);
- return {guess:candidates[tieBreak%candidates.length],candidates};
+const abo=possibleABO(answers[0],answers[1],answers[2]);
+const rh=possibleRh(answers[0],answers[1],answers[2]);
+
+let candidates=[];
+abo.forEach(a=>rh.forEach(r=>candidates.push(a+r)));
+
+if(!candidates.length){
+candidates=["A+","B+","O+","AB+","A-","B-","O-","AB-"];
+}
+
+const tieBreak=answers.slice(3).reduce((sum,x)=>sum+Number(x),0);
+
+return {
+guess:candidates[tieBreak%candidates.length],
+candidates
+};
 }
 
 document.getElementById("submitBtn").onclick=async()=>{
- const name=document.getElementById("playerName").value.trim();
- const answers=questions.map((q,i)=>document.getElementById("answer"+i).value);
- const {guess,candidates}=makeGuess(answers);
- const status=document.getElementById("status");
- const btn=document.getElementById("submitBtn");
- btn.disabled=true;
- status.textContent="Saving result...";
+const name=document.getElementById("playerName").value.trim();
+if(!name){alert("Enter your name first.");return;}
 
- try{
-  if(!auth.currentUser)await signInAnonymously(auth);
-  const record=push(ref(db,"players"));
-  await set(record,{
-   name,
-   createdAt:Date.now(),
-   ownerUid:auth.currentUser.uid,
-   guessedGroup:guess,
-   possibleGroups:candidates.join(", ")
-  });
-  document.getElementById("quiz").classList.add("hidden");
-  document.getElementById("resultScreen").classList.remove("hidden");
-  document.getElementById("guess").textContent=guess;
-  document.getElementById("possible").textContent="Other possible groups: "+candidates.join(", ");
-  status.textContent="";
- }catch(error){
-  status.textContent="Could not save: "+error.message;
-  btn.disabled=false;
- }
+const answers=questions.map((q,i)=>
+document.getElementById("answer"+i).value
+);
+
+const result=makeGuess(answers);
+const btn=document.getElementById("submitBtn");
+const status=document.getElementById("status");
+
+btn.disabled=true;
+status.className="";
+status.textContent="Saving your result...";
+
+try{
+if(!auth.currentUser){
+await signInAnonymously(auth);
+}
+
+const record=push(ref(db,"players"));
+
+const recordData={
+name:name,
+createdAt:Date.now(),
+ownerUid:auth.currentUser.uid,
+guessedGroup:result.guess,
+possibleGroups:result.candidates.join(", ")
 };
+
+await set(record,recordData);
+
+document.getElementById("quiz").classList.add("hidden");
+document.getElementById("resultScreen").classList.remove("hidden");
+
+document.getElementById("guess").textContent=result.guess;
+document.getElementById("possible").textContent=
+"Possible groups: "+result.candidates.join(", ");
+
+status.textContent="Result saved successfully!";
+status.className="success";
+
+}catch(error){
+status.textContent="SAVE ERROR: "+error.message;
+status.className="error";
+btn.disabled=false;
+}
+};
+
+async function loadResults(){
+const status=document.getElementById("adminStatus");
+const results=document.getElementById("adminResults");
+
+try{
+const snapshot=await get(ref(db,"players"));
+
+results.innerHTML="";
+
+if(!snapshot.exists()){
+results.textContent="No player records found.";
+return;
+}
+
+const entries=[];
+snapshot.forEach(child=>{
+entries.push({
+id:child.key,
+...child.val()
+});
+});
+
+entries.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+
+entries.forEach(player=>{
+const div=document.createElement("div");
+div.className="entry";
+
+const name=document.createElement("strong");
+name.textContent="Player: "+(player.name||"Unknown");
+
+const group=document.createElement("p");
+group.textContent="Guessed Blood Group: "+
+(player.guessedGroup||"Missing in old record");
+
+const possible=document.createElement("p");
+possible.textContent="Possible Groups: "+
+(player.possibleGroups||"Not available");
+
+const time=document.createElement("p");
+time.className="small";
+time.textContent=player.createdAt?
+new Date(player.createdAt).toLocaleString():"Time unavailable";
+
+div.append(name,group,possible,time);
+results.appendChild(div);
+});
+
+status.textContent="Loaded "+entries.length+" player records.";
+status.className="success";
+
+}catch(error){
+status.textContent="READ ERROR: "+error.message;
+status.className="error";
+}
+}
 
 document.getElementById("loginBtn").onclick=async()=>{
- const email=document.getElementById("adminEmail").value.trim();
- const password=document.getElementById("adminPassword").value;
- const status=document.getElementById("adminStatus");
- const results=document.getElementById("adminResults");
- status.textContent="Logging in...";
- results.innerHTML="";
+const email=document.getElementById("adminEmail").value.trim();
+const password=document.getElementById("adminPassword").value;
+const status=document.getElementById("adminStatus");
 
- try{
-  const credential=await signInWithEmailAndPassword(auth,email,password);
-  if(credential.user.uid!==ADMIN_UID){
-   await signOut(auth);
-   throw new Error("This account is not the website admin.");
-  }
-  status.textContent="Admin login successful!";
-  const snapshot=await get(ref(db,"players"));
-  if(!snapshot.exists()){results.textContent="No players yet.";return;}
+status.textContent="Logging in...";
+status.className="";
 
-  const entries=[];
-  snapshot.forEach(child=>entries.push(child.val()));
-  entries.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+try{
+const credential=await signInWithEmailAndPassword(auth,email,password);
 
-  entries.forEach(player=>{
-   const div=document.createElement("div");
-   div.className="entry";
-   const name=document.createElement("strong");
-   name.textContent=player.name||"Unknown";
-   const group=document.createElement("p");
-   group.textContent="Guessed blood group: "+(player.guessedGroup||"N/A");
-   const possible=document.createElement("p");
-   possible.textContent="Possible groups: "+(player.possibleGroups||"N/A");
-   const time=document.createElement("p");
-   time.className="small";
-   time.textContent=new Date(player.createdAt||0).toLocaleString();
-   div.append(name,group,possible,time);
-   results.appendChild(div);
-  });
- }catch(error){
-  status.textContent="Login failed: "+error.message;
- }
+if(credential.user.uid!==ADMIN_UID){
+await signOut(auth);
+throw new Error("Wrong admin account.");
+}
+
+status.textContent="Admin login successful!";
+document.getElementById("refreshBtn").classList.remove("hidden");
+
+await loadResults();
+
+}catch(error){
+status.textContent="LOGIN ERROR: "+error.message;
+status.className="error";
+}
 };
+
+document.getElementById("refreshBtn").onclick=loadResults;
+
 </script>
 </body>
-</html>
+ </html>
+ 
